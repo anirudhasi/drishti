@@ -1,7 +1,7 @@
 // Access-code gate for every page, image and API call.
 import { next } from '@vercel/functions'
 
-export const config = { matcher: '/((?!login\\.html|api/login|favicon\\.svg).*)' }
+export const config = { matcher: '/((?!login\\.html|api/login|api/health|favicon\\.svg).*)' }
 
 async function sha256(s) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))

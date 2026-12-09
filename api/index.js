@@ -258,8 +258,8 @@ export default async function handler(req, res) {
       res.setHeader('set-cookie', `drishti=${tokenFor(code)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`)
       return send(res, 200, { ok: true })
     }
+    if (path === 'health') { let db = false; try { await sql`SELECT 1`; db = true } catch { /* */ } let aiOk = null; if (url.searchParams.get('deep')) { try { await client().models.retrieve(MODEL); aiOk = true } catch (e) { aiOk = String(e?.status || e?.message || 'error') } } return send(res, 200, { ok: true, db, aiOk, ai: !!process.env.ANTHROPIC_API_KEY, model: MODEL, signedIn: authed(req) }) }
     if (!authed(req)) return send(res, 401, { error: 'Not signed in' })
-    if (path === 'health') return send(res, 200, { ok: true, ai: !!process.env.ANTHROPIC_API_KEY, model: MODEL })
 
     if (path === 'page') {
       const [p] = await sql`SELECT encode(img, 'base64') AS b64 FROM pages WHERE doc_id = ${url.searchParams.get('doc')} AND n = ${Number(url.searchParams.get('n'))}`
