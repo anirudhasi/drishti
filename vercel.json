@@ -3,6 +3,19 @@
   "framework": "vite",
   "buildCommand": "vite build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/api/:path*", "destination": "/api/index?__route=:path*" }],
-  "functions": { "api/index.js": { "maxDuration": 300, "memory": 1024 } }
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index?__route=:path*"
+    }
+  ],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 300,
+      "memory": 1024
+    }
+  },
+  "regions": [
+    "sin1"
+  ]
 }
