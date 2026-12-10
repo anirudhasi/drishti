@@ -1,7 +1,7 @@
 import { Download, FileSpreadsheet, Printer, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Card, Dot, StatusPill } from '../components/ui'
-import { STATUS, STATUS_ORDER, fmtINR } from '../status'
+import { STATUS, STATUS_ORDER, fmtINR, priceKey } from '../status'
 import { bidderOf, data, findingsFor, overall, paramOf, useStore } from '../store'
 
 function exportCsv(effective: (f: typeof data.findings[number]) => string, sep = ',') {
@@ -28,7 +28,7 @@ export default function Reports() {
   const tone = { good: 'from-emerald-500 to-emerald-600', warn: 'from-amber-500 to-amber-600', bad: 'from-red-500 to-red-600', info: 'from-blue-500 to-blue-600' }[o.tone]
   const gaps = fs.filter(f => ['mismatch', 'missing', 'clarification', 'manual'].includes(effective(f)))
   const queries = fs.filter(f => { const s = effective(f); return s === 'clarification' || s === 'missing' || s === 'mismatch' }).map(f => decisions[f.bidder + '|' + f.param]?.action === 'query' ? decisions[f.bidder + '|' + f.param].reason! : f.query).filter(Boolean) as string[]
-  const list = [...data.bidders].sort((x, y) => x.quotedPct - y.quotedPct).filter(x => (x.name + x.code).toLowerCase().includes(q.toLowerCase()))
+  const list = [...data.bidders].sort((x, y) => priceKey(x) - priceKey(y)).filter(x => (x.name + x.code).toLowerCase().includes(q.toLowerCase()))
   const myAudit = audit.filter(a => a.bidder === bidder)
 
   return (
@@ -51,13 +51,13 @@ export default function Reports() {
           <div className={`bg-gradient-to-r ${tone} px-6 py-5 text-white`}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[.16em] opacity-80">Bidder evaluation summary · {data.tender.number} · Segment {data.tender.segment}</div>
+                <div className="text-[11px] font-semibold uppercase tracking-[.16em] opacity-80">Bidder evaluation summary · {data.tender.number}{data.tender.segment ? ` · Segment ${data.tender.segment}` : ''}</div>
                 <div className="mt-1 text-[22px] font-bold">{b.name}</div>
                 <div className="mt-0.5 font-mono text-[12px] opacity-90">{b.code} · {/^\d/.test(b.firmType) ? 'firm type unclear' : b.firmType} · GSTIN {b.gstin} · MSME {b.msmeDeclared}</div>
               </div>
               <div className="text-right">
                 <div className="rounded-full bg-white/20 px-3 py-1 text-[13px] font-bold">{o.label}</div>
-                <div className="num mt-2 text-[12px] opacity-90">{b.rank} · {(b.quotedPct * 100).toFixed(2)}% · {fmtINR(b.amountInclGst)} incl GST</div>
+                <div className="num mt-2 text-[12px] opacity-90">{b.amountInclGst ? <>{b.rank} · {data.tender.priceBasis === 'amount' ? '' : `${(b.quotedPct * 100).toFixed(2)}% · `}{fmtINR(b.amountInclGst)} incl GST</> : 'Price bid not opened'}</div>
               </div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, ChevronLeft, ChevronRight, ClipboardCheck, FileSearch, FileText, Grid3x3, History, LayoutDashboard, Moon, RefreshCw, ScanEye, Sun, UserCircle2, Users, AlertTriangle, MessageCircleQuestion, ListChecks, BookOpen } from 'lucide-react'
+import { Bell, ChevronLeft, ChevronRight, ClipboardCheck, FileSearch, FileText, Grid3x3, History, LayoutDashboard, Moon, RefreshCw, ScanEye, Sun, UserCircle2, Users, AlertTriangle, MessageCircleQuestion, ListChecks, BookOpen, FolderSearch, Sheet } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { data, findingsFor, useStore, type Role, type View } from '../store'
 
@@ -9,8 +9,10 @@ const MODULES: { v: View; name: string; sub: string; icon: ReactNode }[] = [
   { v: 'board', name: 'Scrutiny Board', sub: 'Bidders × parameters', icon: <Grid3x3 size={18} /> },
   { v: 'cockpit', name: 'Verification Cockpit', sub: 'Evidence side by side', icon: <ScanEye size={18} /> },
   { v: 'reports', name: 'Bidder Reports', sub: 'Report cards & queries', icon: <ClipboardCheck size={18} /> },
+  { v: 'evaluation', name: 'Bid Evaluation', sub: 'CBA · TBA · Other (Excel)', icon: <Sheet size={18} /> },
 ]
 const PLATFORM: { v: View; name: string; sub: string; icon: ReactNode }[] = [
+  { v: 'files', name: 'Files Read', sub: 'What was read, what was left', icon: <FolderSearch size={18} /> },
   { v: 'audit', name: 'Audit Trail', sub: 'Every decision, logged', icon: <History size={18} /> },
 ]
 
@@ -49,7 +51,7 @@ export function Sidebar() {
       </nav>
       {!collapsed && <div className="m-3 rounded-xl bg-white/6 p-3 text-[11px] text-side-muted">
         <div className="flex items-center gap-2 text-white/90"><span className="h-2 w-2 rounded-full bg-igl-sun" /><span className="font-semibold">Indraprastha Gas Limited</span></div>
-        <div className="mt-1">Pilot · {data.tender.number.split('/').pop()} · Segment {data.tender.segment}</div>
+        <div className="mt-1">{data.tender.number.split('/').pop()}{data.tender.segment ? ` · Segment ${data.tender.segment}` : data.tender.kind ? ` · ${data.tender.kind}` : ''}</div>
         <div className="mt-0.5 text-[10px] opacity-70">v1.0 · AI by Claude</div>
       </div>}
     </aside>
@@ -114,7 +116,7 @@ export function CoverageStrip() {
   return (
     <div className="no-print flex flex-wrap items-center gap-x-5 gap-y-1 px-6 pt-4 text-[12px] text-ink-muted">
       <span className="flex items-center gap-1.5"><FileText size={13} /> <b className="font-semibold text-ink dark:text-slate-200">Data coverage:</b></span>
-      <span>Tender <b className="text-ink dark:text-slate-200">{t.number}</b> · Seg {t.segment} {t.segmentName}</span>
+      <span>Tender <b className="text-ink dark:text-slate-200">{t.number}</b> {t.segment ? ` · Seg ${t.segment} ${t.segmentName}` : t.kind ? ` · ${t.kind}` : ''}</span>
       <span>Bid due <b className="text-ink dark:text-slate-200">{t.bidDue}</b></span>
       <span><b className="text-ink dark:text-slate-200">{data.bidders.length}</b> bidders in scope · {data.docs.length - 1} documents indexed</span>
       <span>Last scrutiny run: <b className="text-ink dark:text-slate-200">{scrutinyDone ? 'just now' : 'not run yet'}</b></span>

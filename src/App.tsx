@@ -4,6 +4,8 @@ import { Inbox } from 'lucide-react'
 import { Button } from './components/ui'
 import { data, StoreProvider, useStore } from './store'
 import Audit from './views/Audit'
+import Files from './views/Files'
+import Evaluation from './views/Evaluation'
 import Board from './views/Board'
 import Cockpit from './views/Cockpit'
 import Command from './views/Command'
@@ -12,8 +14,8 @@ import Reports from './views/Reports'
 
 function Main() {
   const { view, active, rev, go } = useStore()
-  const needs = view === 'mapper' ? data.parameters.length > 0 : view === 'command' || view === 'audit' ? true : data.findings.length > 0 && data.parameters.length > 0
-  const V = needs ? { command: Command, mapper: Mapper, board: Board, cockpit: Cockpit, reports: Reports, audit: Audit }[view] : () => (
+  const needs = view === 'mapper' ? data.parameters.length > 0 : view === 'command' || view === 'audit' || view === 'files' ? true : data.findings.length > 0 && data.parameters.length > 0
+  const V = needs ? { command: Command, mapper: Mapper, board: Board, cockpit: Cockpit, reports: Reports, evaluation: Evaluation, files: Files, audit: Audit }[view] : () => (
     <div className="grid place-items-center p-16 text-center">
       <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-soft text-brand"><Inbox size={26} /></span>
       <h2 className="mt-4 text-[18px] font-semibold">Nothing here yet for {data.tender.number}</h2>

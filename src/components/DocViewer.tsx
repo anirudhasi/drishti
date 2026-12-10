@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, FileText, Minus, Plus, ScanLine, Type } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Doc } from '../types'
 
 export function DocViewer({ doc, page, boxes = [], quote, empty }: { doc?: Doc; page?: number; boxes?: number[][]; quote?: string; empty?: string }) {
@@ -47,7 +47,7 @@ export function DocViewer({ doc, page, boxes = [], quote, empty }: { doc?: Doc; 
           <motion.div key={doc.id + p} initial={{ opacity: 0, y: 24, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: .35 }}
             ref={imgBox} className="relative mx-auto bg-white shadow-xl shadow-slate-900/10" style={{ width: `${zoom * 100}%`, maxWidth: zoom * 900 }}>
             {!loaded && <div className="shimmer absolute inset-0" style={{ aspectRatio: `${pg.w}/${pg.h}` }} />}
-            <img src={pg.img} onLoad={() => setLoaded(true)} className="block w-full select-none" style={{ aspectRatio: `${pg.w}/${pg.h}` }} draggable={false} />
+            <PageImg src={pg.img} onLoad={() => setLoaded(true)} className="block w-full select-none" style={{ aspectRatio: `${pg.w}/${pg.h}` }} />
             {loaded && showBoxes.map((b, i) => (
               <motion.div key={i} initial={{ opacity: 0, scale: 1.25 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: .25 + i * .08, type: 'spring', stiffness: 200 }}
                 className="evidence-glow pointer-events-none absolute rounded-[3px] bg-amber-300/25"
@@ -61,10 +61,22 @@ export function DocViewer({ doc, page, boxes = [], quote, empty }: { doc?: Doc; 
         <div className="scroll-thin flex gap-2 overflow-x-auto border-t border-line bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
           {doc.pages.map(x => (
             <button key={x.n} onClick={() => setP(x.n)} className={`relative shrink-0 overflow-hidden rounded border-2 ${x.n === p ? 'border-brand' : 'border-transparent opacity-70 hover:opacity-100'}`}>
-              <img src={x.img} className="h-14 w-10 object-cover object-top" loading="lazy" />
+              <PageImg src={x.img} className="h-14 w-10 object-cover object-top" style={x.img.includes('#') ? { height: '3.5rem', width: '2.5rem', aspectRatio: 'auto' } : undefined} lazy />
               {x.n === (page ?? 1) && boxes.length > 0 && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-amber-500" />}
             </button>))}
         </div>)}
     </div>
   )
+}
+
+// Page image. A "sheets/x.jpg#y,pw,ph,W,H" path points at one page inside a stacked sheet image.
+function PageImg({ src, className, style, onLoad, lazy }: { src: string; className?: string; style?: CSSProperties; onLoad?: () => void; lazy?: boolean }) {
+  const [file, frag] = src.split('#')
+  if (!frag) return <img src={src} onLoad={onLoad} className={className} style={style} draggable={false} loading={lazy ? 'lazy' : undefined} />
+  const [y, pw, ph, W, H] = frag.split(',').map(Number)
+  return (
+    <div className={`${className ?? ''} relative overflow-hidden`} style={{ ...style, aspectRatio: `${pw}/${ph}` }}>
+      <img src={file} onLoad={onLoad} draggable={false} loading={lazy ? 'lazy' : undefined} className="absolute left-0 top-0 select-none"
+        style={{ width: `${W / pw * 100}%`, maxWidth: 'none', height: 'auto', transform: `translateY(-${y / H * 100}%)` }} />
+    </div>)
 }

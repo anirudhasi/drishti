@@ -2,13 +2,13 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { FileStack, Play, RotateCcw, Sparkles, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Card, StatusPill } from '../components/ui'
-import { STATUS, STATUS_ORDER } from '../status'
+import { STATUS, STATUS_ORDER, priceKey, priceLabel } from '../status'
 import { data, findingOf, findingsFor, overall, useStore } from '../store'
 import type { StatusKey } from '../types'
 
 export default function Board() {
   const { scrutinyDone, setScrutinyDone, masterApproved, go, effective, decisions } = useStore()
-  const bidders = useMemo(() => [...data.bidders].sort((a, b) => (a.folder === 'full' ? 0 : 1) - (b.folder === 'full' ? 0 : 1) || a.quotedPct - b.quotedPct), [])
+  const bidders = useMemo(() => [...data.bidders].sort((a, b) => (a.folder === 'full' ? 0 : 1) - (b.folder === 'full' ? 0 : 1) || priceKey(a) - priceKey(b)), [])
   const params = data.parameters
   const total = bidders.length * params.length
   const [revealed, setRevealed] = useState(scrutinyDone ? total : 0)
@@ -74,7 +74,7 @@ export default function Board() {
                   <td className="sticky left-0 z-10 border-b border-line bg-white px-4 py-2 group-hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:group-hover:bg-slate-800">
                     <button onClick={() => go('reports', { bidder: b.code })} className="text-left">
                       <div className="flex items-center gap-1.5 text-[12.5px] font-semibold"><span className="num text-ink-muted">{b.rank}</span> <span className="max-w-[170px] truncate">{b.name}</span>{b.folder === 'full' && <FileStack size={12} className="text-brand" />}</div>
-                      <div className="font-mono text-[10.5px] text-ink-muted">{b.code} · {(b.quotedPct * 100).toFixed(2)}%</div>
+                      <div className="font-mono text-[10.5px] text-ink-muted">{b.code} · {priceLabel(b)}</div>
                     </button>
                   </td>
                   <td className="border-b border-line px-2 text-center dark:border-slate-800">{rowDone ? <motion.span initial={{ scale: .6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${tone}`}>{o.label}</motion.span> : <span className="text-slate-300">…</span>}</td>

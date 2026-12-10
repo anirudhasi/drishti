@@ -122,7 +122,7 @@ export function NewTenderModal({ open, onClose }: { open: boolean; onClose: () =
             {step === 1 && <Button disabled={!files.some(x => x.slot === 'comm')} onClick={start}><ScanText size={15} /> Create tender and read {bidCount ? `NIT + ${bidCount} bidders` : 'the NIT'}</Button>}
             {step === 2 && <Button disabled={state === 'run'} onClick={close}>{state === 'run' ? <><Loader2 size={15} className="animate-spin" /> Working…</> : <>Open tender <ArrowRight size={15} /></>}</Button>}
           </>}>
-          {!server && <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12.5px] text-amber-800">Creating a tender needs the online version of Drishti. This copy runs offline and shows only the pilot tender.</div>}
+          {!server && <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12.5px] text-amber-800">Creating a tender needs the online version of Drishti. This copy runs offline and shows only the built-in tenders.</div>}
           {step === 0 && (
             <div className="grid grid-cols-2 gap-4">
               <Field label="Tender number *" v={f.number} on={v => set('number', v)} ph="IGL/ET2/CP/CP19120" />
@@ -248,6 +248,7 @@ export function TenderSwitcher({ onNew }: { onNew: () => void }) {
     <div className="scroll-thin flex items-center gap-2 overflow-x-auto pb-1">
       <span className="mr-1 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Tenders</span>
       <Chip id={PILOT} num="CP18949" sub="Seg 2 · Shamli to Kandhala · 22 bids" tag="Pilot" />
+      <Chip id="cm18730" num="CM18730" sub="9 Emergency Response Vehicles · 8 bids" tag="New" />
       {tenders.map(t => <Chip key={t.id} id={t.id} num={t.number.split('/').pop()!} sub={`${t.segment ? `Seg ${t.segment} · ` : ''}${t.params} rules · ${t.bidders} bidders · ${t.files} files`} tag={t.status === 'scrutinised' ? 'Scrutinised' : t.status === 'mapped' ? 'Rules ready' : 'New'} />)}
       <button onClick={onNew} className="flex min-w-[170px] shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand/40 px-3 py-3 text-[13px] font-semibold text-brand transition hover:border-brand hover:bg-brand-soft">
         <Plus size={16} /> New tender

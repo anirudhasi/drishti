@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import raw from './data/dataset.json'
+import rawCm18730 from './data/dataset_cm18730.json'
 import type { Dataset, Finding, StatusKey } from './types'
 import { api, isServer } from './api'
 
@@ -7,8 +8,11 @@ const pilot = raw as unknown as Dataset
 // Live binding: views read the active tender's dataset through `data`.
 export let data: Dataset = pilot
 export const PILOT = 'pilot'
+/** Tenders that ship with the app (pre-computed data, no server needed). */
+export const BUILTIN: Record<string, Dataset> = { [PILOT]: pilot, cm18730: rawCm18730 as unknown as Dataset }
+export const isBuiltin = (id: string) => id in BUILTIN
 
-export type View = 'command' | 'mapper' | 'board' | 'cockpit' | 'reports' | 'audit'
+export type View = 'command' | 'mapper' | 'board' | 'cockpit' | 'reports' | 'evaluation' | 'files' | 'audit'
 export type Role = 'Dealing Officer' | 'C&P Reviewer' | 'Administrator'
 export interface AuditEntry { id: string; at: string; role: Role | string; bidder: string; param: string; action: string; from?: StatusKey; to?: StatusKey; reason?: string }
 export interface Decision { action: 'accept' | 'override' | 'query'; status: StatusKey; reason?: string; at: string }
@@ -46,7 +50,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [param, setParam] = useState<string>(pilot.parameters[0].id)
   const [role, setRole] = useState<Role>(saved.role || 'Dealing Officer')
   const [dark, setDark] = useState<boolean>(!!saved.dark)
-  const [wf, setWf] = useState<Workflow>(saved.local ? { ...EMPTY, ...saved.local } : EMPTY)
+  // Offline copies keep one workflow per built-in tender (older copies saved a single 'local' one for the pilot).
+  const [localBy, setLocalBy] = useState<Record<string, Workflow>>(() => ({ ...(saved.local ? { [PILOT]: saved.local } : {}), ...(saved.localBy || {}) }))
+  const [wf, setWf] = useState<Workflow>(localBy[PILOT] ? { ...EMPTY, ...localBy[PILOT] } : EMPTY)
   const [server, setServer] = useState(false)
   const [online, setOnline] = useState(false)
   const [tenders, setTenders] = useState<TenderRow[]>([])
@@ -55,7 +61,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => { document.documentElement.classList.toggle('dark', dark) }, [dark])
-  useEffect(() => { persist({ role, dark, local: server ? undefined : wf }) }, [role, dark, wf, server])
+  useEffect(() => { if (!server) setLocalBy(m => ({ ...m, [active]: wf })) }, [wf, server, active])
+  useEffect(() => { persist({ role, dark, localBy: server ? undefined : localBy }) }, [role, dark, localBy, server])
 
   const refreshTenders = useCallback(async () => { try { setTenders(await api('/api/tenders')) } catch { /* offline */ } }, [])
   const loadWorkflow = useCallback(async (id: string) => { try { setWf(await api(`/api/tenders/${id}/workflow`)) } catch { /* keep */ } }, [])
@@ -75,10 +82,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const loadTender = useCallback(async (id: string) => {
-    if (id === PILOT) { applyDataset(pilot); if (server) await loadWorkflow(PILOT); return }
+    if (isBuiltin(id)) { applyDataset(BUILTIN[id]); if (server) await loadWorkflow(id); else setWf(localBy[id] ? { ...EMPTY, ...localBy[id] } : EMPTY); return }
     setLoading(true)
     try { applyDataset(await api(`/api/tenders/${id}`)); await loadWorkflow(id) } finally { setLoading(false) }
-  }, [applyDataset, loadWorkflow, server])
+  }, [applyDataset, loadWorkflow, server, localBy])
 
   const post = useCallback(async (path: string, body: object) => {
     if (!server) return
@@ -111,7 +118,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     audit: wf.audit,
     effective: (f) => wf.decisions[f.bidder + '|' + f.param]?.status ?? f.status,
-    reset: () => { setWf(EMPTY); if (server) post('reset', {}); else persist({ role, dark }) },
+    reset: () => { setWf(EMPTY); if (server) post('reset', {}) },
     server, online,
     tenders, refreshTenders,
     active, setActive: (id) => { setActiveId(id); setView('command'); window.scrollTo(0, 0); loadTender(id) },

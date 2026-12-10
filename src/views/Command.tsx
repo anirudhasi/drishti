@@ -1,21 +1,21 @@
 import { motion } from 'framer-motion'
 import { AlertOctagon, FilePlus2, FolderUp, Loader2, ArrowRight, Brain, CheckCircle2, FileStack, Files, Info, ListChecks, MessageCircleQuestion, ScanSearch, Sparkles, TriangleAlert, Users } from 'lucide-react'
 import { Button, Card, Kpi, SectionTitle } from '../components/ui'
-import { STATUS, STATUS_ORDER, fmtCr } from '../status'
+import { STATUS, STATUS_ORDER, fmtCr, priceKey, priceLabel } from '../status'
 import { useState } from 'react'
-import { data, findingsFor, overall, PILOT, useStore } from '../store'
+import { data, findingsFor, isBuiltin, overall, useStore } from '../store'
 import { AddDocsModal, NewTenderModal, TenderSwitcher, TenderWorkspace } from './NewTender'
 
 export default function Command() {
   const { active, loading } = useStore()
   const [open, setOpen] = useState(false)
   const [add, setAdd] = useState(false)
-  const setup = active !== PILOT && !data.findings.length
+  const setup = !isBuiltin(active) && !data.findings.length
   return (
     <div className="space-y-4 p-6">
       <TenderSwitcher onNew={() => setOpen(true)} />
       {loading ? <div className="flex items-center gap-2 p-10 text-ink-muted"><Loader2 size={18} className="animate-spin" /> Loading tender…</div>
-        : setup ? <TenderWorkspace onAddDocs={() => setAdd(true)} /> : <Pilot onNew={() => active === PILOT ? setOpen(true) : setAdd(true)} />}
+        : setup ? <TenderWorkspace onAddDocs={() => setAdd(true)} /> : <Pilot onNew={() => isBuiltin(active) ? setOpen(true) : setAdd(true)} />}
       <NewTenderModal open={open} onClose={() => setOpen(false)} />
       <AddDocsModal open={add} onClose={() => setAdd(false)} />
     </div>
@@ -37,7 +37,7 @@ function Pilot({ onNew }: { onNew: () => void }) {
   ]
   const next = steps.find(s => !s.done) ?? steps[4]
   const hour = new Date().getHours()
-  const ranked = [...data.bidders].sort((a, b) => a.quotedPct - b.quotedPct)
+  const ranked = [...data.bidders].sort((a, b) => priceKey(a) - priceKey(b))
 
   return (
     <div className="space-y-5">
@@ -52,7 +52,7 @@ function Pilot({ onNew }: { onNew: () => void }) {
           </div>
           <div className="flex flex-col items-end gap-2">
             <Button onClick={() => go(next.v)} className="!bg-white !text-navy-900 hover:!bg-blue-50">{next.name === 'Report' && next.done ? 'Open reports' : `Next: ${next.name}`} <ArrowRight size={16} /></Button>
-            <button onClick={onNew} className="flex items-center gap-1.5 rounded-full border border-white/40 px-3 py-1.5 text-[12.5px] font-medium text-white transition hover:bg-white/10">{active === PILOT ? <><FilePlus2 size={14} /> New tender / upload NIT</> : <><FolderUp size={14} /> Add bidder documents</>}</button>
+            <button onClick={onNew} className="flex items-center gap-1.5 rounded-full border border-white/40 px-3 py-1.5 text-[12.5px] font-medium text-white transition hover:bg-white/10">{isBuiltin(active) ? <><FilePlus2 size={14} /> New tender / upload NIT</> : <><FolderUp size={14} /> Add bidder documents</>}</button>
             <span className="text-[11px] text-blue-200">Drishti suggests · the officer decides</span>
           </div>
         </div>
@@ -111,7 +111,7 @@ function Pilot({ onNew }: { onNew: () => void }) {
           </div>
         </Card>
         <Card className="p-5 xl:col-span-2">
-          <SectionTitle title="Price rank vs compliance" sub="Lowest quotes first · status after scrutiny" right={<Brain size={16} className="text-brand" />} />
+          <SectionTitle title="Price rank vs compliance" sub={t.priceBasis === 'amount' ? 'Lowest total (incl. GST) first · status after scrutiny' : 'Lowest quotes first · status after scrutiny'} right={<Brain size={16} className="text-brand" />} />
           <div className="scroll-thin max-h-[560px] overflow-auto">
             <table className="w-full text-[12.5px]">
               <thead className="sticky top-0 bg-white text-left text-[10.5px] uppercase tracking-wider text-ink-muted dark:bg-slate-900"><tr><th className="py-2">Rank</th><th>Bidder</th><th className="text-right">Quoted</th><th className="pl-3">Status</th></tr></thead>
@@ -123,14 +123,14 @@ function Pilot({ onNew }: { onNew: () => void }) {
                     <tr key={b.code} onClick={() => go('reports', { bidder: b.code })} className="cursor-pointer border-t border-line hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60">
                       <td className="num py-2 font-semibold text-ink-muted">{b.rank}</td>
                       <td className="max-w-[170px] truncate pr-2 font-medium">{b.name}{b.folder === 'full' && <FileStack size={12} className="ml-1 inline text-brand" />}</td>
-                      <td className={`num text-right font-semibold ${b.quotedPct < 0 ? 'text-emerald-600' : 'text-red-600'}`}>{b.amountInclGst ? `${(b.quotedPct * 100).toFixed(2)}%` : '—'}</td>
+                      <td className={`num whitespace-nowrap text-right font-semibold ${t.priceBasis === 'amount' ? 'text-ink' : b.quotedPct < 0 ? 'text-emerald-600' : 'text-red-600'}`}>{b.amountInclGst ? priceLabel(b) : '—'}</td>
                       <td className="pl-3">{scrutinyDone ? <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${tone}`}>{o.label}</span> : <span className="text-ink-muted">—</span>}</td>
                     </tr>)
                 })}
               </tbody>
             </table>
           </div>
-          <div className="mt-2 flex items-center gap-1 text-[11px] text-ink-muted"><FileStack size={11} className="text-brand" /> full document folder available in the pilot data</div>
+          <div className="mt-2 flex items-center gap-1 text-[11px] text-ink-muted"><FileStack size={11} className="text-brand" /> full document folder available in the data set</div>
         </Card>
       </div>
     </div>

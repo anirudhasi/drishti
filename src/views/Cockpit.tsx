@@ -3,7 +3,7 @@ import { Bot, Check, ChevronDown, CircleCheck, CircleX, MessageSquareWarning, Pe
 import { useEffect, useState } from 'react'
 import { DocViewer } from '../components/DocViewer'
 import { Button, Card, Kbd, StatusPill } from '../components/ui'
-import { STATUS, STATUS_ORDER } from '../status'
+import { STATUS, STATUS_ORDER, priceKey, priceLabel } from '../status'
 import { bidderOf, data, docOf, findingsFor, overall, paramOf, useStore } from '../store'
 import type { StatusKey } from '../types'
 
@@ -48,7 +48,7 @@ export default function Cockpit() {
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy-900 text-[13px] font-bold text-white">{b.rank}</span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 text-[16px] font-semibold"><span className="truncate">{b.name}</span><ChevronDown size={16} className="text-ink-muted" /></span>
-              <span className="font-mono text-[11.5px] text-ink-muted">{b.code} · {/^\d/.test(b.firmType) ? 'firm type unclear' : b.firmType} · GSTIN {b.gstin} · quoted {(b.quotedPct * 100).toFixed(2)}%</span>
+              <span className="font-mono text-[11.5px] text-ink-muted">{b.code} · {/^\d/.test(b.firmType) ? 'firm type unclear' : b.firmType} · GSTIN {b.gstin} · {b.amountInclGst ? `quoted ${priceLabel(b)}` : 'price bid not opened'}</span>
             </span>
             <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${tone}`}>{o.label}</span>
           </button>
@@ -58,7 +58,7 @@ export default function Cockpit() {
           </div>
           <AnimatePresence>{pick && (
             <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="card scroll-thin absolute left-3 right-3 top-[70px] z-30 max-h-[380px] overflow-auto p-1.5">
-              {[...data.bidders].sort((x, y) => (x.folder === 'full' ? 0 : 1) - (y.folder === 'full' ? 0 : 1) || x.quotedPct - y.quotedPct).map(x => (
+              {[...data.bidders].sort((x, y) => (x.folder === 'full' ? 0 : 1) - (y.folder === 'full' ? 0 : 1) || priceKey(x) - priceKey(y)).map(x => (
                 <button key={x.code} onClick={() => { setBidder(x.code); setPick(false) }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[12.5px] ${x.code === bidder ? 'bg-brand-soft text-brand' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}`}>
                   <span className="num w-8 text-ink-muted">{x.rank}</span><span className="flex-1 truncate">{x.name}</span>{x.folder === 'full' && <span className="rounded bg-blue-50 px-1.5 text-[10px] text-brand">full folder</span>}
                 </button>))}

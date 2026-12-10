@@ -10,3 +10,10 @@ export const STATUS: Record<StatusKey, { label: string; short: string; color: st
 export const STATUS_ORDER: StatusKey[] = ['verified', 'satisfied', 'mismatch', 'missing', 'clarification', 'manual']
 export const fmtINR = (n: number) => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 })
 export const fmtCr = (n: number) => '₹' + (n / 1e7).toFixed(2) + ' Cr'
+
+import type { Bidder } from './types'
+import { data } from './store'
+/** Sort key for price rank: bids not opened go last. */
+export const priceKey = (b: Bidder) => !b.amountInclGst ? Number.MAX_SAFE_INTEGER : data.tender.priceBasis === 'amount' ? b.amountInclGst : b.quotedPct
+/** Short price label: % vs estimate, or the amount when the tender has no published estimate. */
+export const priceLabel = (b: Bidder) => !b.amountInclGst ? 'price bid not opened' : data.tender.priceBasis === 'amount' ? fmtCr(b.amountInclGst) : `${(b.quotedPct * 100).toFixed(2)}%`
