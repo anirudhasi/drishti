@@ -3,7 +3,7 @@ import { BadgeCheck, Lock, Sparkles, Wand2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { DocViewer } from '../components/DocViewer'
 import { Button, Card } from '../components/ui'
-import { data, docOf, useStore } from '../store'
+import { data, docOf, useStore, shortNo } from '../store'
 
 const CAT_COLOR: Record<string, string> = {
   'Technical BEC': 'bg-indigo-50 text-indigo-700', 'Financial BEC': 'bg-emerald-50 text-emerald-700', 'EMD & MSME': 'bg-amber-50 text-amber-700',
@@ -31,8 +31,8 @@ export default function Mapper() {
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft text-brand"><Wand2 size={19} /></span>
             <div className="flex-1">
-              <div className="text-[15px] font-semibold">Parameter master · {data.tender.number.split('/').pop()}{data.tender.segment ? ` Seg ${data.tender.segment}` : ''}</div>
-              <div className="text-[12px] text-ink-muted">{extracting ? `Reading Commercial Volume (${nit?.pageCount} pages) and Tech-comm sheet…` : `${data.parameters.length} rules extracted from the NIT, each linked to its clause and page`}</div>
+              <div className="text-[15px] font-semibold">Parameter master · {shortNo()}{data.tender.segment ? ` Seg ${data.tender.segment}` : ''}</div>
+              <div className="text-[12px] text-ink-muted">{extracting ? `Reading ${data.tender.org ? nit?.label : 'Commercial Volume'} (${nit?.pageCount} pages)${data.tender.org ? '' : ' and Tech-comm sheet'}…` : `${data.parameters.length} rules extracted from the NIT, each linked to its clause and page`}</div>
             </div>
             {masterApproved ? <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[12px] font-semibold text-emerald-700"><Lock size={13} /> Approved · v1 locked</span>
               : <Button disabled={extracting} onClick={() => { approveMaster(); setTimeout(() => go('board'), 600) }}><BadgeCheck size={16} /> Approve as {role === 'Administrator' ? 'Administrator' : role}</Button>}

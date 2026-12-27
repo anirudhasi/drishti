@@ -1,8 +1,8 @@
 import { Download, FileSpreadsheet, Printer, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Card, Dot, StatusPill } from '../components/ui'
-import { STATUS, STATUS_ORDER, fmtINR, priceKey } from '../status'
-import { bidderOf, data, findingsFor, overall, paramOf, useStore } from '../store'
+import { STATUS, STATUS_ORDER, fmtINR, noPriceText, priceKey } from '../status'
+import { bidderOf, data, findingsFor, overall, paramOf, useStore, shortNo, buyer } from '../store'
 
 function exportCsv(effective: (f: typeof data.findings[number]) => string, sep = ',') {
   const rows = [['Bidder code', 'Bidder', 'Rank', 'Parameter', 'Clause', 'AI status', 'Final status', 'Extracted', 'Expected', 'Remark']]
@@ -14,7 +14,7 @@ function exportCsv(effective: (f: typeof data.findings[number]) => string, sep =
   return csv
 }
 function download(csv: string) {
-  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `Drishti_${data.tender.number.split('/').pop()}_evaluation.csv`; a.click() } catch { /* blocked */ }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `Drishti_${shortNo()}_evaluation.csv`; a.click() } catch { /* blocked */ }
 }
 
 export default function Reports() {
@@ -57,7 +57,7 @@ export default function Reports() {
               </div>
               <div className="text-right">
                 <div className="rounded-full bg-white/20 px-3 py-1 text-[13px] font-bold">{o.label}</div>
-                <div className="num mt-2 text-[12px] opacity-90">{b.amountInclGst ? <>{b.rank} · {data.tender.priceBasis === 'amount' ? '' : `${(b.quotedPct * 100).toFixed(2)}% · `}{fmtINR(b.amountInclGst)} incl GST</> : 'Price bid not opened'}</div>
+                <div className="num mt-2 text-[12px] opacity-90">{b.amountInclGst ? <>{b.rank} · {data.tender.priceBasis === 'amount' ? '' : `${(b.quotedPct * 100).toFixed(2)}% · `}{fmtINR(b.amountInclGst)} incl GST</> : noPriceText()}</div>
               </div>
             </div>
           </div>
@@ -78,7 +78,7 @@ export default function Reports() {
               </tbody>
             </table>
             {b.pastQueries.length > 0 && <div className="mt-5 rounded-xl border border-line p-4 dark:border-slate-700">
-              <div className="text-[13px] font-semibold">IGL queries already raised on this bid</div>
+              <div className="text-[13px] font-semibold">{buyer().short} queries already raised on this bid</div>
               {b.pastQueries.map((pq, i) => <div key={i} className="mt-2 text-[12.5px]"><span className="mr-2 rounded bg-slate-100 px-1.5 py-px font-mono text-[11px] dark:bg-slate-800">{pq.kind} {pq.date}</span>{pq.text}</div>)}
             </div>}
             {queries.length > 0 && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-500/30 dark:bg-amber-500/5">

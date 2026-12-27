@@ -9,8 +9,14 @@ export function DocViewer({ doc, page, boxes = [], quote, empty }: { doc?: Doc; 
   const [loaded, setLoaded] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const imgBox = useRef<HTMLDivElement>(null)
+  const strip = useRef<HTMLDivElement>(null)
   useEffect(() => { setP(page ?? 1) }, [doc?.id, page])
   useEffect(() => { setLoaded(false) }, [doc?.id, p])
+  // Long files: keep the open page in sight in the thumbnail strip.
+  useEffect(() => {
+    const s = strip.current, t = s?.children[p - 1] as HTMLElement | undefined
+    if (s && t) s.scrollLeft = t.offsetLeft - s.offsetLeft - s.clientWidth / 2 + t.clientWidth / 2
+  }, [doc?.id, p])
   const pg = doc?.pages.find(x => x.n === p)
   const showBoxes = p === (page ?? 1) ? boxes : []
 
@@ -58,7 +64,7 @@ export function DocViewer({ doc, page, boxes = [], quote, empty }: { doc?: Doc; 
       </div>
       {quote && <div className="border-t border-line bg-amber-50 px-4 py-2 text-[12px] text-amber-900 dark:border-slate-700 dark:bg-amber-500/10 dark:text-amber-200"><b>Evidence:</b> “{quote}”</div>}
       {doc.pages.length > 1 && (
-        <div className="scroll-thin flex gap-2 overflow-x-auto border-t border-line bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
+        <div ref={strip} className="scroll-thin flex gap-2 overflow-x-auto border-t border-line bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
           {doc.pages.map(x => (
             <button key={x.n} onClick={() => setP(x.n)} className={`relative shrink-0 overflow-hidden rounded border-2 ${x.n === p ? 'border-brand' : 'border-transparent opacity-70 hover:opacity-100'}`}>
               <PageImg src={x.img} className="h-14 w-10 object-cover object-top" style={x.img.includes('#') ? { height: '3.5rem', width: '2.5rem', aspectRatio: 'auto' } : undefined} lazy />

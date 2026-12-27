@@ -249,6 +249,7 @@ export function TenderSwitcher({ onNew }: { onNew: () => void }) {
       <span className="mr-1 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Tenders</span>
       <Chip id={PILOT} num="CP18949" sub="Seg 2 · Shamli to Kandhala · 22 bids" tag="Pilot" />
       <Chip id="cm18730" num="CM18730" sub="9 Emergency Response Vehicles · 8 bids" tag="New" />
+      <Chip id="htmaker" num="HT Maker" sub="NSIC · Hammer & Toolkit Maker · 6 bids" tag="New" />
       {tenders.map(t => <Chip key={t.id} id={t.id} num={t.number.split('/').pop()!} sub={`${t.segment ? `Seg ${t.segment} · ` : ''}${t.params} rules · ${t.bidders} bidders · ${t.files} files`} tag={t.status === 'scrutinised' ? 'Scrutinised' : t.status === 'mapped' ? 'Rules ready' : 'New'} />)}
       <button onClick={onNew} className="flex min-w-[170px] shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand/40 px-3 py-3 text-[13px] font-semibold text-brand transition hover:border-brand hover:bg-brand-soft">
         <Plus size={16} /> New tender

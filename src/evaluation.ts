@@ -2,7 +2,7 @@
 // Built from the scrutiny findings, so they work for every tender.
 import type { Bidder, CoverageRow, Finding, LowOcr, Parameter, StatusKey } from './types'
 import { STATUS } from './status'
-import { data } from './store'
+import { data, overall } from './store'
 
 export interface Cell { text: string; status?: StatusKey }
 export interface CbaRow { group?: string; label: string; cells: Cell[] }
@@ -36,7 +36,46 @@ const qualified = (b: Bidder, ps: (Parameter | undefined)[], eff: Eff): Cell => 
 }
 const fileFor = (b: Bidder, re: RegExp) => (data.coverage ?? []).filter(c => c.bidder === b.code && re.test(c.file) && c.status !== 'other')
 
+// Other buyers do not use IGL's forms, so their sheets are built from the tender's own rules.
+const TONE: Record<string, StatusKey> = { good: 'satisfied', warn: 'clarification', bad: 'mismatch', info: 'manual' }
+const result = (b: Bidder, eff: Eff): Cell => {
+  const st = data.findings.filter(f => f.bidder === b.code).map(eff)
+  const o = overall(st)
+  return { text: o.label, status: st.length ? TONE[o.tone] : undefined }
+}
+const reasons = (b: Bidder, eff: Eff) => data.findings.filter(f => f.bidder === b.code && eff(f) !== 'satisfied' && eff(f) !== 'verified')
+  .map(f => `${data.parameters.find(p => p.id === f.param)?.name}: ${f.extracted}`).join('\n')
+function rulesCba(eff: Eff): { bidders: Bidder[]; rows: CbaRow[] } {
+  const bs = data.bidders, p = P()
+  const row = (label: string, fn: (b: Bidder) => Cell | string, group?: string): CbaRow => ({ group, label, cells: bs.map(b => { const c = fn(b); return typeof c === 'string' ? { text: c || dash } : c }) })
+  const fy = [...new Set(bs.flatMap(b => b.fin?.turnover.map(t => t.fy) ?? []))].sort().reverse()
+  const avg = (b: Bidder) => { const t = b.fin?.turnover ?? []; return t.length ? cr(t.reduce((a, x) => a + x.cr, 0) / t.length) : dash }
+  const own = [p.turnover, p.netWorth]
+  const cats = [...new Set(data.parameters.map(x => x.category))]
+  return { bidders: bs, rows: [
+    row('Name of bidder', b => b.name, 'Bidder'),
+    row('Result', b => result(b, eff)),
+    row('Turnover requirement', () => p.turnover?.expected ?? dash, `Turnover · ${p.turnover?.clause ?? ''}`),
+    ...fy.map(y => row(`Turnover FY ${y}`, b => cr(b.fin?.turnover.find(t => t.fy === y)?.cr))),
+    row('Average turnover', avg),
+    row('Remark (turnover)', b => fcell(b, p.turnover, eff, 'remark')),
+    row('Net worth requirement', () => p.netWorth?.expected ?? dash, `Net worth · ${p.netWorth?.clause ?? ''}`),
+    row('Net worth, latest year', b => cr(b.fin?.netWorth)),
+    row('Remark (net worth)', b => fcell(b, p.netWorth, eff, 'remark')),
+    ...cats.flatMap(c => data.parameters.filter(x => x.category === c && !own.includes(x)).map((x, i) => row(`${x.name} (${x.clause})`, b => fcell(b, x, eff, 'remark'), i ? undefined : c))),
+    row('PAN', b => b.pan || dash, 'Contact and registration'),
+    row('GSTIN', b => b.gstin || dash),
+    row('Udyam', b => b.udyam ? `${b.udyam} (${b.udyamCategory})` : dash),
+    row('Address', b => b.profile?.address || dash),
+    row('Firm type', b => b.profile?.firmType || b.firmType || dash),
+    row('Directors / head', b => b.profile?.partners || dash),
+    row('Phone', b => b.profile?.phone || dash),
+    row('Email', b => b.profile?.email || dash),
+  ] }
+}
+
 export function buildCba(eff: Eff): { bidders: Bidder[]; rows: CbaRow[] } {
+  if (data.tender.org) return rulesCba(eff)
   const bs = data.bidders, p = P()
   const row = (label: string, fn: (b: Bidder) => Cell | string, group?: string): CbaRow => ({ group, label, cells: bs.map(b => { const c = fn(b); return typeof c === 'string' ? { text: c || dash } : c }) })
   const fy = [...new Set(bs.flatMap(b => b.fin?.turnover.map(t => t.fy) ?? []))].sort().reverse()
@@ -85,8 +124,13 @@ export function buildCba(eff: Eff): { bidders: Bidder[]; rows: CbaRow[] } {
   return { bidders: bs, rows }
 }
 
-export const TBA_COLS = ['S. no', 'Bidder', 'Tender clause', 'Technical BEC requirement', 'Form 3 / Form 4 (CA certified)', 'PO / work order', 'Scope of referred PO vs BEC (AI comment)', 'Proof of execution', 'Other document (manufacturer proof)', 'Remarks (BEC)', 'SOR item quoted', 'Deviation (Form 2)', 'Scope of work accepted (Form 7, tech-comm)', 'Other technical requirement (spec vs quoted)', 'Remarks (overall)']
+const TBA_COLS = ['S. no', 'Bidder', 'Tender clause', 'Technical BEC requirement', 'Form 3 / Form 4 (CA certified)', 'PO / work order', 'Scope of referred PO vs BEC (AI comment)', 'Proof of execution', 'Other document (manufacturer proof)', 'Remarks (BEC)', 'SOR item quoted', 'Deviation (Form 2)', 'Scope of work accepted (Form 7, tech-comm)', 'Other technical requirement (spec vs quoted)', 'Remarks (overall)']
+export const tbaCols = () => data.tender.org ? ['S. no', 'Bidder', 'Result', 'Open points', ...data.parameters.map(p => `${p.name} (${p.clause})`)] : TBA_COLS
 export function buildTba(eff: Eff): Cell[][] {
+  if (data.tender.org) return data.bidders.map((b, i) => [
+    { text: String(i + 1) }, { text: b.name }, result(b, eff), { text: reasons(b, eff) || 'None' },
+    ...data.parameters.map(p => fcell(b, p, eff, 'extracted')),
+  ])
   const p = P(), tech = data.parameters.filter(x => x.category === 'Technical BEC')
   return data.bidders.map((b, i) => {
     const f = (x?: Parameter) => x && data.findings.find(y => y.bidder === b.code && y.param === x.id)
@@ -112,14 +156,15 @@ export function buildTba(eff: Eff): Cell[][] {
 }
 
 export const otherRows = (): CoverageRow[] => (data.coverage ?? []).filter(r => r.status !== 'read')
+export const lowLimit = () => data.tender.lowOcrLimit ?? 90
 export const lowRows = (): LowOcr[] => data.lowOcr ?? []
 const ckey = () => `drishti.other.${data.tender.number}`
 export const loadComments = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(ckey()) || '{}') } catch { return {} } }
 export const saveComments = (c: Record<string, string>) => localStorage.setItem(ckey(), JSON.stringify(c))
 export const rowKey = (r: CoverageRow) => r.bidder + '|' + r.file
-const bname = (c: string) => data.bidders.find(b => b.code === c)?.name ?? (c === 'IGL' ? 'IGL tender folder' : c)
+const bname = (c: string) => data.bidders.find(b => b.code === c)?.name ?? (c === 'IGL' || c === 'ORG' ? `${data.tender.org?.short ?? 'IGL'} tender folder` : c)
 export { bname }
-const COVLABEL: Record<string, string> = { read: 'Read fully', partial: 'Read in part', duplicate: 'Duplicate', nitcopy: 'Copy of NIT', other: 'Other tender', notneeded: 'Not needed', notread: 'Not read' }
+const COVLABEL: Record<string, string> = { read: 'Read fully', partial: 'Read in part', duplicate: 'Duplicate', nitcopy: 'Copy of NIT', other: 'Other tender', notneeded: 'Not needed', notread: 'Not read', notreceived: 'Not received' }
 
 export async function downloadExcel(eff: Eff) {
   const XLSX = await import('xlsx')
@@ -129,13 +174,13 @@ export async function downloadExcel(eff: Eff) {
   rows.forEach(r => { if (r.group) cba.push([r.group.toUpperCase()]); cba.push([r.label, ...r.cells.map(c => c.text)]) })
   const s1 = XLSX.utils.aoa_to_sheet(cba); s1['!cols'] = [{ wch: 46 }, ...bidders.map(() => ({ wch: 42 }))]
   XLSX.utils.book_append_sheet(wb, s1, 'CBA')
-  const tba = [[`Technical bid analysis (TBA) · ${data.tender.number}`], TBA_COLS, ...buildTba(eff).map(r => r.map(c => c.text))]
-  const s2 = XLSX.utils.aoa_to_sheet(tba); s2['!cols'] = TBA_COLS.map((_, i) => ({ wch: i === 0 ? 6 : i === 1 ? 28 : 40 }))
+  const tba = [[`Technical bid analysis (TBA) · ${data.tender.number}`], tbaCols(), ...buildTba(eff).map(r => r.map(c => c.text))]
+  const s2 = XLSX.utils.aoa_to_sheet(tba); s2['!cols'] = tbaCols().map((_, i) => ({ wch: i === 0 ? 6 : i === 1 ? 28 : 40 }))
   XLSX.utils.book_append_sheet(wb, s2, 'TBA')
   const com = loadComments()
   const oth: (string | number)[][] = [[`Other documents · ${data.tender.number}`], ['1. Documents not referred in CBA / TBA, with dealing officer comment'], ['Bidder', 'File', 'Pages', 'Status', 'Why not used', 'Dealing officer comment']]
   otherRows().forEach(r => oth.push([bname(r.bidder), r.file, r.pages ?? '', COVLABEL[r.status], r.reason, com[rowKey(r)] ?? '']))
-  oth.push([], ['2. Pages where OCR reading confidence is below 90%'], ['Bidder', 'Document', 'Page', 'Average confidence %', 'Lines below 90%', 'Total lines'])
+  oth.push([], [`2. Pages where OCR reading confidence is below ${lowLimit()}%`], ['Bidder', 'Document', 'Page', 'Average confidence %', 'Lines below 90%', 'Total lines'])
   lowRows().forEach(l => oth.push([bname(l.bidder), l.label, l.page, l.conf, l.lowLines, l.lines]))
   const s3 = XLSX.utils.aoa_to_sheet(oth); s3['!cols'] = [{ wch: 30 }, { wch: 44 }, { wch: 8 }, { wch: 14 }, { wch: 60 }, { wch: 40 }]
   XLSX.utils.book_append_sheet(wb, s3, 'Other')

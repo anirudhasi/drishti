@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import raw from './data/dataset.json'
 import rawCm18730 from './data/dataset_cm18730.json'
+import rawHtMaker from './data/dataset_htmaker.json'
 import type { Dataset, Finding, StatusKey } from './types'
 import { api, isServer } from './api'
 
@@ -9,7 +10,7 @@ const pilot = raw as unknown as Dataset
 export let data: Dataset = pilot
 export const PILOT = 'pilot'
 /** Tenders that ship with the app (pre-computed data, no server needed). */
-export const BUILTIN: Record<string, Dataset> = { [PILOT]: pilot, cm18730: rawCm18730 as unknown as Dataset }
+export const BUILTIN: Record<string, Dataset> = { [PILOT]: pilot, cm18730: rawCm18730 as unknown as Dataset, htmaker: rawHtMaker as unknown as Dataset }
 export const isBuiltin = (id: string) => id in BUILTIN
 
 export type View = 'command' | 'mapper' | 'board' | 'cockpit' | 'reports' | 'evaluation' | 'files' | 'audit'
@@ -129,6 +130,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 }
 export const useStore = () => useContext(Ctx)!
 
+/** Buyer of the open tender. */
+export const buyer = () => data.tender.org ?? { name: 'Indraprastha Gas Limited', short: 'IGL' }
+export const shortNo = () => data.tender.shortNo ?? data.tender.number.split('/').pop()!
 export const findingsFor = (b: string) => data.findings.filter(f => f.bidder === b)
 export const findingOf = (b: string, p: string) => data.findings.find(f => f.bidder === b && f.param === p)
 export const bidderOf = (c: string) => data.bidders.find(b => b.code === c)!

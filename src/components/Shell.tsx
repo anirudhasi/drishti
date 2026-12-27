@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Bell, ChevronLeft, ChevronRight, ClipboardCheck, FileSearch, FileText, Grid3x3, History, LayoutDashboard, Moon, RefreshCw, ScanEye, Sun, UserCircle2, Users, AlertTriangle, MessageCircleQuestion, ListChecks, BookOpen, FolderSearch, Sheet } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { data, findingsFor, useStore, type Role, type View } from '../store'
+import { data, findingsFor, useStore, type Role, type View, shortNo, buyer } from '../store'
 
 const MODULES: { v: View; name: string; sub: string; icon: ReactNode }[] = [
   { v: 'command', name: 'Command Center', sub: 'Tender, pipeline & AI insights', icon: <LayoutDashboard size={18} /> },
@@ -50,8 +50,8 @@ export function Sidebar() {
         {PLATFORM.map(m => <Item key={m.v} m={m} />)}
       </nav>
       {!collapsed && <div className="m-3 rounded-xl bg-white/6 p-3 text-[11px] text-side-muted">
-        <div className="flex items-center gap-2 text-white/90"><span className="h-2 w-2 rounded-full bg-igl-sun" /><span className="font-semibold">Indraprastha Gas Limited</span></div>
-        <div className="mt-1">{data.tender.number.split('/').pop()}{data.tender.segment ? ` · Segment ${data.tender.segment}` : data.tender.kind ? ` · ${data.tender.kind}` : ''}</div>
+        <div className="flex items-center gap-2 text-white/90"><span className="h-2 w-2 rounded-full bg-igl-sun" /><span className="font-semibold">{buyer().name}</span></div>
+        <div className="mt-1">{shortNo()}{data.tender.segment ? ` · Segment ${data.tender.segment}` : data.tender.kind ? ` · ${data.tender.kind}` : ''}</div>
         <div className="mt-0.5 text-[10px] opacity-70">v1.0 · AI by Claude</div>
       </div>}
     </aside>

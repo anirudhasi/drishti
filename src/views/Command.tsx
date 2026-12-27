@@ -3,7 +3,7 @@ import { AlertOctagon, FilePlus2, FolderUp, Loader2, ArrowRight, Brain, CheckCir
 import { Button, Card, Kpi, SectionTitle } from '../components/ui'
 import { STATUS, STATUS_ORDER, fmtCr, priceKey, priceLabel } from '../status'
 import { useState } from 'react'
-import { data, findingsFor, isBuiltin, overall, useStore } from '../store'
+import { data, findingsFor, isBuiltin, overall, useStore, shortNo, buyer } from '../store'
 import { AddDocsModal, NewTenderModal, TenderSwitcher, TenderWorkspace } from './NewTender'
 
 export default function Command() {
@@ -46,7 +46,7 @@ function Pilot({ onNew }: { onNew: () => void }) {
         <div className="pointer-events-none absolute bottom-0 left-0 h-1.5 w-full bg-gradient-to-r from-igl-sun via-amber-300 to-igl-green opacity-80" />
         <div className="relative flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl">
-            <div className="text-[12px] font-medium uppercase tracking-[.16em] text-blue-200">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'} · Indraprastha Gas Limited</div>
+            <div className="text-[12px] font-medium uppercase tracking-[.16em] text-blue-200">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'} · {buyer().name}</div>
             <h1 className="mt-2 text-[26px] font-bold leading-tight">Every bid, seen clearly.</h1>
             <p className="mt-2 text-[14px] leading-relaxed text-blue-100/90">{t.title}.{t.segment ? ` Segment ${t.segment}${t.segmentName ? `: ${t.segmentName}` : ''}.` : ''}{t.estimate ? ` Estimate ${fmtCr(t.estimate)} excl. GST ·` : ''} {t.biddersSubmitted} bids received · bid due {t.bidDue}.</p>
           </div>
@@ -92,7 +92,7 @@ function Pilot({ onNew }: { onNew: () => void }) {
 
       <div className="grid gap-5 xl:grid-cols-5">
         <Card className="p-5 xl:col-span-3">
-          <SectionTitle title="AI insights" sub={`Patterns Drishti found across the bids · from the ${data.tender.number.split('/').pop()} files`} right={<span className="flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand"><Sparkles size={12} /> Claude</span>} />
+          <SectionTitle title="AI insights" sub={`Patterns Drishti found across the bids · from the ${shortNo()} files`} right={<span className="flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand"><Sparkles size={12} /> Claude</span>} />
           <div className="space-y-2.5">
             {data.insights.map((ins, i) => (
               <motion.button key={ins.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .1 + i * .06 }}
@@ -111,7 +111,7 @@ function Pilot({ onNew }: { onNew: () => void }) {
           </div>
         </Card>
         <Card className="p-5 xl:col-span-2">
-          <SectionTitle title="Price rank vs compliance" sub={t.priceBasis === 'amount' ? 'Lowest total (incl. GST) first · status after scrutiny' : 'Lowest quotes first · status after scrutiny'} right={<Brain size={16} className="text-brand" />} />
+          <SectionTitle title={t.noPrice ? 'Bidder result' : 'Price rank vs compliance'} sub={t.noPrice ? 'Price bids are not in the files, so there is no L1 / L2' : t.priceBasis === 'amount' ? 'Lowest total (incl. GST) first · status after scrutiny' : 'Lowest quotes first · status after scrutiny'} right={<Brain size={16} className="text-brand" />} />
           <div className="scroll-thin max-h-[560px] overflow-auto">
             <table className="w-full text-[12.5px]">
               <thead className="sticky top-0 bg-white text-left text-[10.5px] uppercase tracking-wider text-ink-muted dark:bg-slate-900"><tr><th className="py-2">Rank</th><th>Bidder</th><th className="text-right">Quoted</th><th className="pl-3">Status</th></tr></thead>

@@ -13,7 +13,8 @@ export const fmtCr = (n: number) => '₹' + (n / 1e7).toFixed(2) + ' Cr'
 
 import type { Bidder } from './types'
 import { data } from './store'
+export const noPriceText = () => data.tender.noPrice ? 'price bid not in the files' : 'price bid not opened'
 /** Sort key for price rank: bids not opened go last. */
 export const priceKey = (b: Bidder) => !b.amountInclGst ? Number.MAX_SAFE_INTEGER : data.tender.priceBasis === 'amount' ? b.amountInclGst : b.quotedPct
 /** Short price label: % vs estimate, or the amount when the tender has no published estimate. */
-export const priceLabel = (b: Bidder) => !b.amountInclGst ? 'price bid not opened' : data.tender.priceBasis === 'amount' ? fmtCr(b.amountInclGst) : `${(b.quotedPct * 100).toFixed(2)}%`
+export const priceLabel = (b: Bidder) => !b.amountInclGst ? noPriceText() : data.tender.priceBasis === 'amount' ? fmtCr(b.amountInclGst) : `${(b.quotedPct * 100).toFixed(2)}%`

@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Download, Sheet } from 'lucide-react'
 import { Button, Card } from '../components/ui'
-import { STATUS } from '../status'
+import { STATUS, noPriceText } from '../status'
 import { data, useStore } from '../store'
-import { bname, buildCba, buildTba, downloadExcel, loadComments, lowRows, otherRows, rowKey, saveComments, TBA_COLS, type Cell } from '../evaluation'
+import { bname, buildCba, buildTba, downloadExcel, loadComments, lowLimit, lowRows, otherRows, rowKey, saveComments, tbaCols, type Cell } from '../evaluation'
 
 const TABS = [
   { id: 'cba', name: 'CBA', sub: 'Commercial bid analysis' },
   { id: 'tba', name: 'TBA', sub: 'Technical bid analysis' },
   { id: 'other', name: 'Other', sub: 'Files not used + low OCR' },
 ] as const
-const COV: Record<string, string> = { partial: 'Read in part', duplicate: 'Duplicate', nitcopy: 'Copy of NIT', other: 'Other tender', notneeded: 'Not needed', notread: 'Not read' }
+const COV: Record<string, string> = { partial: 'Read in part', duplicate: 'Duplicate', nitcopy: 'Copy of NIT', other: 'Other tender', notneeded: 'Not needed', notread: 'Not read', notreceived: 'Not received' }
 
 function C({ c }: { c: Cell }) {
   const s = c.status && STATUS[c.status]
@@ -34,7 +34,7 @@ export default function Evaluation() {
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft text-brand"><Sheet size={19} /></span>
           <div className="flex-1">
             <div className="text-[15px] font-semibold">Bid evaluation · {data.tender.number}</div>
-            <div className="text-[12px] text-ink-muted">Client format (CBA, TBA, Other), filled from the scrutiny results. Officer overrides are included.</div>
+            <div className="text-[12px] text-ink-muted">{data.tender.org ? `CBA, TBA and Other sheets, built from the ${data.tender.org.short} tender rules.` : 'Client format (CBA, TBA, Other), filled from the scrutiny results.'} Officer overrides are included.</div>
           </div>
           <Button disabled={busy} onClick={async () => { setBusy(true); try { await downloadExcel(effective) } finally { setBusy(false) } }}><Download size={15} /> {busy ? 'Preparing…' : 'Download Excel'}</Button>
         </div>
@@ -45,13 +45,13 @@ export default function Evaluation() {
         <div className="overflow-x-auto">
           {tab === 'cba' && <table className="w-full min-w-[900px] text-[12px]">
             <thead><tr className="text-left text-[10.5px] uppercase tracking-wider text-ink-muted"><th className="sticky left-0 z-10 w-[260px] bg-white py-2 pr-3 dark:bg-slate-900">Parameter</th>
-              {cba.bidders.map(b => <th key={b.code} className="min-w-[220px] border-l border-line px-2.5 dark:border-slate-800">{b.name}<div className="font-normal normal-case">{b.rank !== '—' ? b.rank : 'price not opened'}</div></th>)}</tr></thead>
+              {cba.bidders.map(b => <th key={b.code} className="min-w-[220px] border-l border-line px-2.5 dark:border-slate-800">{b.name}<div className="font-normal normal-case">{b.rank !== '—' ? b.rank : noPriceText()}</div></th>)}</tr></thead>
             <tbody>{cba.rows.flatMap((r, i) => [
               ...(r.group ? [<tr key={'g' + i}><td colSpan={cba.bidders.length + 1} className="bg-slate-50 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand dark:bg-slate-800/60">{r.group}</td></tr>] : []),
               <tr key={i} className="border-t border-line dark:border-slate-800"><td className="sticky left-0 z-10 bg-white py-2 pr-3 align-top font-medium dark:bg-slate-900">{r.label}</td>{r.cells.map((c, j) => <C key={j} c={c} />)}</tr>])}</tbody>
           </table>}
           {tab === 'tba' && <table className="w-full min-w-[2600px] text-[12px]">
-            <thead><tr className="text-left text-[10.5px] uppercase tracking-wider text-ink-muted">{TBA_COLS.map(h => <th key={h} className="border-l border-line px-2.5 py-2 first:border-l-0 dark:border-slate-800">{h}</th>)}</tr></thead>
+            <thead><tr className="text-left text-[10.5px] uppercase tracking-wider text-ink-muted">{tbaCols().map(h => <th key={h} className="border-l border-line px-2.5 py-2 first:border-l-0 dark:border-slate-800">{h}</th>)}</tr></thead>
             <tbody>{tba.map((r, i) => <tr key={i} className="border-t border-line dark:border-slate-800">{r.map((c, j) => j < 2 ? <td key={j} className="px-2.5 py-2 align-top font-medium">{c.text}</td> : <C key={j} c={c} />)}</tr>)}</tbody>
           </table>}
           {tab === 'other' && <div className="space-y-6">
@@ -65,7 +65,7 @@ export default function Evaluation() {
                     <td className="py-1.5"><textarea rows={1} value={com[rowKey(r)] ?? ''} onChange={e => setC(rowKey(r), e.target.value)} placeholder="Comment…" className="w-full resize-y rounded-lg border border-line bg-white px-2 py-1 text-[12px] dark:border-slate-700 dark:bg-slate-900" /></td></tr>)}</tbody></table>}
             </div>
             <div>
-              <div className="mb-2 text-[13px] font-semibold">2. Pages read with OCR confidence below 90% <span className="font-normal text-ink-muted">· {low.length} pages · officer should look at these pages directly</span></div>
+              <div className="mb-2 text-[13px] font-semibold">2. Pages read with OCR confidence below {lowLimit()}% <span className="font-normal text-ink-muted">· {low.length} pages · officer should look at these pages directly</span></div>
               {low.length === 0 ? <div className="py-6 text-center text-ink-muted">No low-confidence pages recorded for this tender.</div> :
                 <table className="w-full text-[12px]"><thead><tr className="text-left text-[10.5px] uppercase tracking-wider text-ink-muted"><th className="py-2 pr-3">Bidder</th><th className="pr-3">Document</th><th className="pr-3 text-right">Page</th><th className="pr-3 text-right">Confidence</th><th className="text-right">Lines below 90%</th></tr></thead>
                   <tbody>{low.map((l, i) => <tr key={i} className="border-t border-line dark:border-slate-800">

@@ -3,7 +3,7 @@ import { Bot, Check, ChevronDown, CircleCheck, CircleX, MessageSquareWarning, Pe
 import { useEffect, useState } from 'react'
 import { DocViewer } from '../components/DocViewer'
 import { Button, Card, Kbd, StatusPill } from '../components/ui'
-import { STATUS, STATUS_ORDER, priceKey, priceLabel } from '../status'
+import { STATUS, STATUS_ORDER, noPriceText, priceKey, priceLabel } from '../status'
 import { bidderOf, data, docOf, findingsFor, overall, paramOf, useStore } from '../store'
 import type { StatusKey } from '../types'
 
@@ -48,7 +48,7 @@ export default function Cockpit() {
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy-900 text-[13px] font-bold text-white">{b.rank}</span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 text-[16px] font-semibold"><span className="truncate">{b.name}</span><ChevronDown size={16} className="text-ink-muted" /></span>
-              <span className="font-mono text-[11.5px] text-ink-muted">{b.code} · {/^\d/.test(b.firmType) ? 'firm type unclear' : b.firmType} · GSTIN {b.gstin} · {b.amountInclGst ? `quoted ${priceLabel(b)}` : 'price bid not opened'}</span>
+              <span className="font-mono text-[11.5px] text-ink-muted">{b.code} · {/^\d/.test(b.firmType) ? 'firm type unclear' : b.firmType} · GSTIN {b.gstin} · {b.amountInclGst ? `quoted ${priceLabel(b)}` : noPriceText()}</span>
             </span>
             <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${tone}`}>{o.label}</span>
           </button>
@@ -140,7 +140,7 @@ export default function Cockpit() {
 
       <div className="min-h-0">
         <DocViewer doc={doc} page={f.evidence?.page} boxes={f.evidence?.boxes} quote={f.evidence?.quote}
-          empty={f.status === 'missing' ? 'No document for this parameter was found in the bidder’s submission. That is why it is marked Missing.' : 'This finding comes from the Tech-comm sheet or a registry check, so there is no PDF page to show.'} />
+          empty={f.status === 'missing' ? 'No document for this parameter was found in the bidder’s submission. That is why it is marked Missing.' : data.tender.org ? 'This finding compares all the bids, so there is no single page to show.' : 'This finding comes from the Tech-comm sheet or a registry check, so there is no PDF page to show.'} />
       </div>
     </div>
   )

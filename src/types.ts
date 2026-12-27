@@ -6,6 +6,14 @@ export interface Tender {
   sourceDocs: { name: string; pages: number; role: string }[]
   /** 'amount' = no published estimate: show quoted amounts instead of % vs estimate */
   priceBasis?: 'pct' | 'amount'; kind?: string
+  /** Buyer that issued the tender; IGL when not set */
+  org?: { name: string; short: string }
+  /** Short name for tiles and headings, when the last part of the number is not enough */
+  shortNo?: string
+  /** true = the price bids are not in the files received */
+  noPrice?: boolean
+  /** Pages below this average OCR confidence are listed for the officer (90 when not set) */
+  lowOcrLimit?: number
 }
 export interface Parameter {
   id: string; name: string; category: 'Technical BEC' | 'Financial BEC' | 'EMD & MSME' | 'Documents' | 'Statutory' | 'Commercial'
@@ -32,6 +40,6 @@ export interface Finding {
   remark: string; confidence: number; evidence?: Evidence; checks?: Check[]; reasoning: string; query?: string
 }
 export interface Insight { id: string; severity: 'high' | 'medium' | 'info'; title: string; text: string; bidder?: string; param?: string }
-export type CoverageStatus = 'read' | 'partial' | 'duplicate' | 'nitcopy' | 'other' | 'notneeded' | 'notread'
+export type CoverageStatus = 'read' | 'partial' | 'duplicate' | 'nitcopy' | 'other' | 'notneeded' | 'notread' | 'notreceived'
 export interface CoverageRow { bidder: string; file: string; pages: number | null; readPages: number | null; status: CoverageStatus; reason: string }
 export interface Dataset { tender: Tender; parameters: Parameter[]; bidders: Bidder[]; docs: Doc[]; findings: Finding[]; insights: Insight[]; generatedAt: string; coverage?: CoverageRow[]; lowOcr?: LowOcr[] }
